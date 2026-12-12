@@ -303,6 +303,12 @@ app.put('/api/goals/:id', async (req, res) => {
   await writeData(data);
   res.json(data.goals[index]);
 });
+app.delete('/api/goals/:id', async (req, res) => {
+  const data = await readData();
+  data.goals = data.goals.filter(g => g.id !== req.params.id);
+  await writeData(data);
+  res.status(204).end();
+});
 
 app.get('/api/appointments', async (_, res) => res.json((await readData()).appointments));
 app.post('/api/appointments', async (req, res) => {
