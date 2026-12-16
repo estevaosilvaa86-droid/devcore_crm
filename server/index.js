@@ -30,11 +30,11 @@ const verifyPassword = (password, salt, hash) => {
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 };
 
-const configuredPassword = process.env.ADMIN_PASSWORD || 'maressa123';
-if (process.env.NODE_ENV === 'production' && !process.env.ADMIN_PASSWORD) {
-  throw new Error('ADMIN_PASSWORD é obrigatório em produção');
+// Nenhuma senha fica no código: a do admin vem sempre do ambiente.
+if (!process.env.ADMIN_PASSWORD) {
+  throw new Error('Defina ADMIN_PASSWORD antes de iniciar (veja o README).');
 }
-const defaultPassword = createPassword(configuredPassword);
+const defaultPassword = createPassword(process.env.ADMIN_PASSWORD);
 
 const seed = {
   patients: [
@@ -71,7 +71,7 @@ const seed = {
       plan: 'Fortalecimento de core, mobilização e orientação postural',
       procedure: 'Mobilização lombar, fortalecimento de core e orientação postural.',
       evolution: 'Redução da dor e melhora da mobilidade durante o dia.',
-      audit: [{ at: '2026-12-12T10:00:00', actor: 'Dra. Maressa', action: 'Criado' }]
+      audit: [{ at: '2026-12-12T10:00:00', actor: 'Dra. Helena', action: 'Criado' }]
     },
     {
       id: 'r2', patientId: 'p2', patientName: 'Ricardo Alves', date: '2026-12-11',
@@ -83,7 +83,7 @@ const seed = {
       plan: 'Alongamento, amplitude, fortalecimento e treino de marcha',
       procedure: 'Alongamentos, exercícios de amplitude e fortalecimento quadríceps.',
       evolution: 'Amplitude aumentada e melhora da estabilidade ao caminhar.',
-      audit: [{ at: '2026-12-11T15:30:00', actor: 'Dra. Maressa', action: 'Criado' }]
+      audit: [{ at: '2026-12-11T15:30:00', actor: 'Dra. Helena', action: 'Criado' }]
     }
   ],
   packages: [
@@ -96,14 +96,14 @@ const seed = {
     { id: 'e2', patientId: 'p1', patientName: 'Mariana Costa', name: 'Mobilização lombar', description: 'Movimento suave para flexionar e estender a coluna.', sets: 2, reps: '10 repetições', frequency: 'Diariamente', notes: 'Executar em ritmo confortável.', status: 'active' }
   ],
   account: {
-    email: 'maressa@devcore.com',
+    email: 'helena@devcore.com',
     passwordSalt: defaultPassword.salt,
     passwordHash: defaultPassword.hash
   },
   profile: {
-    name: 'Maressa',
-    fullName: 'Dra. Maressa',
-    email: 'maressa@devcore.com',
+    name: 'Helena',
+    fullName: 'Dra. Helena',
+    email: 'helena@devcore.com',
     phone: '',
     birthDate: '',
     crefito: '',
@@ -348,7 +348,7 @@ app.post('/api/records', async (req, res) => {
   const record = {
     id: id('r'), date: new Date().toISOString().slice(0, 10),
     painScale: 0, rom: '', strength: '', tests: '', history: '', goals: '', plan: '',
-    audit: [{ at: new Date().toISOString(), actor: 'Dra. Maressa', action: 'Criado' }],
+    audit: [{ at: new Date().toISOString(), actor: 'Dra. Helena', action: 'Criado' }],
     ...req.body
   };
   data.records.unshift(record);
@@ -359,7 +359,7 @@ app.put('/api/records/:id', async (req, res) => {
   const data = await readData();
   const index = data.records.findIndex(r => r.id === req.params.id);
   if (index < 0) return res.status(404).json({ error: 'Prontuário não encontrado' });
-  const audit = [...(data.records[index].audit || []), { at: new Date().toISOString(), actor: 'Dra. Maressa', action: 'Atualizado' }];
+  const audit = [...(data.records[index].audit || []), { at: new Date().toISOString(), actor: 'Dra. Helena', action: 'Atualizado' }];
   data.records[index] = { ...data.records[index], ...req.body, audit };
   await writeData(data);
   res.json(data.records[index]);

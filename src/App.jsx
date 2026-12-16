@@ -9,7 +9,7 @@ import {
   Printer, CreditCard, Copy
 } from 'lucide-react';
 
-const api = async (url, options = {}, tokenKey = 'maressa-crm-token') => {
+const api = async (url, options = {}, tokenKey = 'devcore-crm-token') => {
   const token = sessionStorage.getItem(tokenKey);
   const response = await fetch(`/api${url}`, {
     headers: {
@@ -71,7 +71,7 @@ function Sidebar({ page, setPage, open, setOpen, onLogout, profile }) {
       </div>
       <div className="profile">
         <button className="profile-main" onClick={() => { setPage('profile'); setOpen(false); }}>
-          <div className="avatar">MA</div>
+          <div className="avatar">{profile.fullName.split(' ').map(n=>n[0]).slice(0,2).join('')}</div>
           <div><strong>{profile.fullName}</strong><span>Ver perfil</span></div>
         </button>
         <button className="logout-button" onClick={onLogout} aria-label="Sair"><LogOut size={18}/></button>
@@ -237,7 +237,7 @@ function Financial({ patients, profile, transactions, reload, notify }) {
     const safeDate=escapeHtml(dateLabel(t.date));
     const safeMethod=escapeHtml(t.paymentMethod||'Não informada');
     const safeAmount=escapeHtml(money(t.amount));
-    const safeProfessional=escapeHtml(profile?.fullName||'Dra. Maressa');
+    const safeProfessional=escapeHtml(profile?.fullName||'Profissional');
     const safeCrefito=escapeHtml(profile?.crefito||'');
     win.document.write(`<html><head><title>Recibo ${safeId}</title><style>body{font-family:Arial,sans-serif;color:#302b3d;padding:48px}.brand{color:#6740dc;font-size:22px;font-weight:bold}.line{border-top:2px solid #6740dc;margin:20px 0}.row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #eee}.total{font-size:24px;color:#6740dc;font-weight:bold}.small{color:#777;font-size:12px}@media print{button{display:none}}</style></head><body><div class="brand">DEVCORE TECNOLOGIA</div><p class="small">Recibo de pagamento • ${safeId}</p><div class="line"></div><div class="row"><span>Paciente</span><strong>${safePatient}</strong></div><div class="row"><span>Descrição</span><strong>${safeDescription}</strong></div><div class="row"><span>Data</span><strong>${safeDate}</strong></div><div class="row"><span>Forma de pagamento</span><strong>${safeMethod}</strong></div><div class="row"><span>Valor recebido</span><strong class="total">${safeAmount}</strong></div><p class="small">Recebido por ${safeProfessional} • ${safeCrefito}</p><button onclick="window.print()">Imprimir recibo</button></body></html>`);
     win.document.close();
@@ -248,7 +248,7 @@ function Financial({ patients, profile, transactions, reload, notify }) {
     <section className="pix-panel card"><div className="pix-icon"><CreditCard/></div><div><span>CHAVE PIX CADASTRADA</span><strong>{profile?.pixKey||'Não cadastrada'}</strong></div><button className="secondary" onClick={copyPix}><Copy size={15}/> Copiar chave</button></section>
     <div className="card table-card"><div className="table-toolbar"><h3>Movimentações recentes</h3><span>{transactions.length} registros</span></div><div className="table-scroll"><table><thead><tr><th>Descrição</th><th>Data</th><th>Tipo</th><th>Status</th><th>Valor</th><th></th></tr></thead><tbody>{transactions.map(t=><tr key={t.id}><td><strong>{t.description}</strong><span>{t.patientName||'Despesas gerais'}</span></td><td>{dateLabel(t.date)}</td><td><span className={`type ${t.type}`}>{t.type==='income'?'Receita':'Despesa'}</span></td><td><span className={`status ${t.status}`}>{t.status==='paid'?'Pago':'Pendente'}</span></td><td className={t.type==='income'?'positive':'negative'}>{t.type==='income'?'+':'-'} {money(t.amount)}</td><td><button className="row-action" onClick={()=>toggle(t)}>{t.status==='paid'?'Marcar pendente':'Marcar pago'}</button>{t.status==='pending'&&t.type==='income'&&<button className="row-action whatsapp" onClick={()=>charge(t)}><MessageCircle size={14}/> Cobrar</button>}{t.status==='paid'&&t.type==='income'&&<button className="row-action" onClick={()=>setReceipt(t)}><Printer size={14}/> Recibo</button>}<button className="row-action danger" onClick={()=>remove(t)} aria-label={`Excluir ${t.description}`}><Trash2 size={14}/></button></td></tr>)}</tbody></table></div></div>
     {modal&&<div className="modal-backdrop"><form className="modal small" onSubmit={save}><div className="modal-head"><div><h3>Nova transação</h3><p>Registre uma entrada ou saída</p></div><button type="button" onClick={()=>setModal(false)}><X/></button></div><div className="form-grid"><label className="full">Descrição<input required value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/></label><label>Valor<input required type="number" value={form.amount} onChange={e=>setForm({...form,amount:e.target.value})}/></label><label>Tipo<select value={form.type} onChange={e=>setForm({...form,type:e.target.value})}><option value="income">Receita</option><option value="expense">Despesa</option></select></label><label>Data<input type="date" value={form.date} onChange={e=>setForm({...form,date:e.target.value})}/></label><label>Status<select value={form.status} onChange={e=>setForm({...form,status:e.target.value})}><option value="paid">Pago</option><option value="pending">Pendente</option></select></label><label className="full">Forma de pagamento<select value={form.paymentMethod} onChange={e=>setForm({...form,paymentMethod:e.target.value})}><option>PIX</option><option>Dinheiro</option><option>Cartão de crédito</option><option>Cartão de débito</option><option>Transferência</option></select></label></div><div className="modal-actions"><button type="button" className="secondary" onClick={()=>setModal(false)}>Cancelar</button><button className="primary"><Check size={18}/> Registrar</button></div></form></div>}
-    {receipt&&<div className="modal-backdrop"><div className="modal receipt-modal"><div className="modal-head"><div><h3>Recibo de pagamento</h3><p>Confirme os dados antes de imprimir</p></div><button onClick={()=>setReceipt(null)}><X/></button></div><div className="receipt-preview"><div className="receipt-brand">DEVCORE TECNOLOGIA</div><span>RECIBO #{receipt.id}</span><div className="receipt-row"><span>Paciente</span><strong>{receipt.patientName||'Paciente'}</strong></div><div className="receipt-row"><span>Descrição</span><strong>{receipt.description}</strong></div><div className="receipt-row"><span>Data</span><strong>{dateLabel(receipt.date)}</strong></div><div className="receipt-row"><span>Forma</span><strong>{receipt.paymentMethod||'Não informada'}</strong></div><div className="receipt-total"><span>Valor recebido</span><strong>{money(receipt.amount)}</strong></div><p>Recebido por {profile?.fullName||'Dra. Maressa'} • {profile?.crefito||''}</p></div><div className="modal-actions"><button className="secondary" onClick={()=>setReceipt(null)}>Fechar</button><button className="primary" onClick={()=>printReceipt(receipt)}><Printer size={18}/> Imprimir recibo</button></div></div></div>}
+    {receipt&&<div className="modal-backdrop"><div className="modal receipt-modal"><div className="modal-head"><div><h3>Recibo de pagamento</h3><p>Confirme os dados antes de imprimir</p></div><button onClick={()=>setReceipt(null)}><X/></button></div><div className="receipt-preview"><div className="receipt-brand">DEVCORE TECNOLOGIA</div><span>RECIBO #{receipt.id}</span><div className="receipt-row"><span>Paciente</span><strong>{receipt.patientName||'Paciente'}</strong></div><div className="receipt-row"><span>Descrição</span><strong>{receipt.description}</strong></div><div className="receipt-row"><span>Data</span><strong>{dateLabel(receipt.date)}</strong></div><div className="receipt-row"><span>Forma</span><strong>{receipt.paymentMethod||'Não informada'}</strong></div><div className="receipt-total"><span>Valor recebido</span><strong>{money(receipt.amount)}</strong></div><p>Recebido por {profile?.fullName||'Profissional'} • {profile?.crefito||''}</p></div><div className="modal-actions"><button className="secondary" onClick={()=>setReceipt(null)}>Fechar</button><button className="primary" onClick={()=>printReceipt(receipt)}><Printer size={18}/> Imprimir recibo</button></div></div></div>}
   </div>;
 }
 
@@ -270,7 +270,7 @@ function Goals({ goals, reload, notify }) {
   </div>;
 }
 
-function Schedule({ patients, appointments, reload, notify }) {
+function Schedule({ patients, appointments, profile, reload, notify }) {
   const slots=['08:00','09:00','10:00','11:00','14:00','15:00','16:00','17:00'];
   const [modal,setModal]=useState(false);
   const [month,setMonth]=useState(()=>new Date(new Date().getFullYear(),new Date().getMonth(),1));
@@ -317,7 +317,7 @@ function Schedule({ patients, appointments, reload, notify }) {
     const patient=patients.find(p=>p.id===a.patientId);
     const phone=String(patient?.phone||'').replace(/\D/g,'');
     if(!phone){notify('Paciente sem telefone cadastrado');return}
-    const message=`Olá, ${a.patientName}! Lembrando do seu atendimento com a Dra. Maressa em ${dateLabel(a.date)} às ${a.time}. Por favor, confirme sua presença.`;
+    const message=`Olá, ${a.patientName}! Lembrando do seu atendimento com ${profile?.fullName||'a sua fisioterapeuta'} em ${dateLabel(a.date)} às ${a.time}. Por favor, confirme sua presença.`;
     window.open(`https://wa.me/55${phone}?text=${encodeURIComponent(message)}`,'_blank','noopener,noreferrer');
   };
   const remove=async(a)=>{if(confirm(`Cancelar o atendimento de ${a.patientName}?`)){await updateStatus(a,'cancelled');notify('Agendamento cancelado')}};
@@ -596,7 +596,7 @@ function Profile({ profile, reload, notify }) {
   return <div className="content">
     <div className="page-title"><div><h2>Meu perfil</h2><p>Informações pessoais, profissionais e segurança da conta.</p></div><button className="primary" onClick={()=>setEditing(true)}><UserRound size={18}/> Editar perfil</button></div>
     <section className="profile-hero card">
-      <div className="profile-avatar">MA</div>
+      <div className="profile-avatar">{profile.fullName.split(' ').map(n=>n[0]).slice(0,2).join('')}</div>
       <div><span>FISIOTERAPEUTA</span><h3>{profile.fullName}</h3><p>{profile.specialty}</p></div>
       <div className="profile-status"><i/>Perfil ativo</div>
     </section>
@@ -642,7 +642,7 @@ function Login({ onLogin }) {
     setError('');
     try{
       const response=await api('/login',{method:'POST',body:JSON.stringify({email,password})});
-      sessionStorage.setItem('maressa-crm-token',response.token);
+      sessionStorage.setItem('devcore-crm-token',response.token);
       onLogin();
     }catch(error){
       setError(error.message);
@@ -650,8 +650,8 @@ function Login({ onLogin }) {
   };
   return <div className="login-page">
     <div className="login-art"><div className="login-logo"><img src="/devcore-symbol.png" alt="DevCore Tecnologia"/></div><div className="login-art-copy"><span>DEVCORE TECNOLOGIA</span><h1>Tecnologia que funciona.<br/><em>Experiência que encanta.</em></h1><p>Transformamos processos complexos em soluções simples, inteligentes e feitas para impulsionar o cuidado.</p><div className="login-features"><span>Design moderno</span><span>Segurança</span><span>Performance</span></div></div><div className="login-orbs"><i/><i/><i/></div></div>
-    <div className="login-panel"><form className="login-form" onSubmit={submit}><div className="login-mobile-logo"><img src="/devcore-symbol.png" alt="DevCore"/></div><span className="login-eyebrow">BEM-VINDO(A)</span><h2>Entre na sua conta</h2><p>Acesse o CRM da Dra. Maressa.</p>
-      <label>E-mail<div className="login-input"><Mail size={18}/><input type="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="maressa@devcore.com"/></div></label>
+    <div className="login-panel"><form className="login-form" onSubmit={submit}><div className="login-mobile-logo"><img src="/devcore-symbol.png" alt="DevCore"/></div><span className="login-eyebrow">BEM-VINDO(A)</span><h2>Entre na sua conta</h2><p>Acesse o seu CRM.</p>
+      <label>E-mail<div className="login-input"><Mail size={18}/><input type="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="seu@email.com"/></div></label>
       <label>Senha<div className="login-input"><LockKeyhole size={18}/><input type={show?'text':'password'} required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Digite sua senha"/><button type="button" onClick={()=>setShow(!show)}>{show?<EyeOff size={18}/>:<Eye size={18}/>}</button></div></label>
       {error&&<div className="login-error">{error}</div>}
       <button className="login-submit">Entrar no CRM <ChevronRight size={18}/></button>
@@ -662,7 +662,7 @@ function Login({ onLogin }) {
 function App() {
   const [page,setPage]=useState('dashboard');
   const [open,setOpen]=useState(false);
-  const [authenticated,setAuthenticated]=useState(()=>Boolean(sessionStorage.getItem('maressa-crm-token')));
+  const [authenticated,setAuthenticated]=useState(()=>Boolean(sessionStorage.getItem('devcore-crm-token')));
   const [entering,setEntering]=useState(false);
   const [patients,setPatients]=useState([]);
   const [transactions,setTransactions]=useState([]);
@@ -677,7 +677,7 @@ function App() {
   const reload=async()=>{const [p,t,g,a,r,k,c,e,pr]=await Promise.all([api('/patients'),api('/transactions'),api('/goals'),api('/appointments'),api('/records'),api('/packages'),api('/consents'),api('/exercises'),api('/profile')]);setPatients(p);setTransactions(t);setGoals(g);setAppointments(a);setRecords(r);setPackages(k);setConsents(c);setExercises(e);setProfile(pr)};
   useEffect(()=>{if(authenticated)reload().catch(error=>{
     if(error.status===401){
-      sessionStorage.removeItem('maressa-crm-token');
+      sessionStorage.removeItem('devcore-crm-token');
       setProfile(null);
       setAuthenticated(false);
       setEntering(false);
@@ -701,7 +701,7 @@ function App() {
     return ()=>window.removeEventListener('keydown',handleShortcut);
   },[authenticated]);
   useEffect(()=>{if(toast){const timer=setTimeout(()=>setToast(''),3000);return()=>clearTimeout(timer)}},[toast]);
-  const logout=async()=>{try{await api('/logout',{method:'POST'})}finally{sessionStorage.removeItem('maressa-crm-token');setAuthenticated(false);setOpen(false)}};
+  const logout=async()=>{try{await api('/logout',{method:'POST'})}finally{sessionStorage.removeItem('devcore-crm-token');setAuthenticated(false);setOpen(false)}};
   const handleLogin=()=>{
     setEntering(true);
     setAuthenticated(true);
@@ -712,7 +712,7 @@ function App() {
   return <div className="app"><Sidebar page={page} setPage={setPage} open={open} setOpen={setOpen} onLogout={logout} profile={profile}/><main><Header title={titles[page][0]} subtitle={titles[page][1]} setOpen={setOpen} setPage={setPage} notify={setToast} profile={profile} onLogout={logout}/>
     {page==='dashboard'&&<Dashboard patients={patients} appointments={appointments} transactions={transactions} goals={goals} profile={profile} setPage={setPage}/>}
     {page==='patients'&&<Patients patients={patients} reload={reload} notify={setToast}/>}
-    {page==='schedule'&&<Schedule patients={patients} appointments={appointments} reload={reload} notify={setToast}/>}
+    {page==='schedule'&&<Schedule patients={patients} appointments={appointments} profile={profile} reload={reload} notify={setToast}/>}
     {page==='records'&&<Records patients={patients} records={records} reload={reload} notify={setToast}/>}
     {page==='packages'&&<Packages patients={patients} packages={packages} reload={reload} notify={setToast}/>}
     {page==='exercises'&&<Exercises patients={patients} exercises={exercises} reload={reload} notify={setToast}/>}
@@ -725,7 +725,7 @@ function App() {
   {entering&&<div className="entry-animation" role="status" aria-live="polite">
     <div className="entry-rings"><i/><i/><i/></div>
     <div className="entry-logo"><img src="/devcore-symbol.png" alt="DevCore Tecnologia"/></div>
-    <div className="entry-copy"><span>DEVCORE TECNOLOGIA</span><h2>Bem-vinda, Dra. Maressa</h2><p>Seu CRM está pronto para cuidar da sua rotina.</p></div>
+    <div className="entry-copy"><span>DEVCORE TECNOLOGIA</span><h2>Bem-vinda{profile?.fullName?`, ${profile.fullName}`:''}</h2><p>Seu CRM está pronto para cuidar da sua rotina.</p></div>
     <div className="entry-progress"><i/></div>
   </div>}
   </div>;
