@@ -271,7 +271,7 @@ function Goals({ goals, reload, notify }) {
 }
 
 function Schedule({ patients, appointments, profile, reload, notify }) {
-  const slots=['08:00','09:00','10:00','11:00','14:00','15:00','16:00','17:00'];
+  const slots=['08:00','09:00','10:00','11:00','14:00','15:00','16:00','17:00','18:00','19:00'];
   const [modal,setModal]=useState(false);
   const [month,setMonth]=useState(()=>new Date(new Date().getFullYear(),new Date().getMonth(),1));
   const [selectedDate,setSelectedDate]=useState(()=>new Date().toISOString().slice(0,10));

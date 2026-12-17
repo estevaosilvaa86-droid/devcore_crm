@@ -426,7 +426,7 @@ app.post('/api/packages', async (req, res) => {
   data.packages.unshift(pkg);
   const frequency = Number(String(req.body.frequency || '').match(/\d+/)?.[0] || 1);
   const intervalDays = Math.max(1, Math.floor(7 / frequency));
-  const slots = ['08:00','09:00','10:00','11:00','14:00','15:00','16:00','17:00'];
+  const slots = ['08:00','09:00','10:00','11:00','14:00','15:00','16:00','17:00','18:00','19:00'];
   let cursor = new Date(`${pkg.startDate}T12:00`);
   let created = 0;
   while (created < Number(pkg.totalSessions)) {
