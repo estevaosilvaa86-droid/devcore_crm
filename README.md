@@ -53,7 +53,9 @@ Para produção, rode `npm run build` e depois `npm start`: o Express serve a AP
 | Variável | Para quê |
 |---|---|
 | `ADMIN_PASSWORD` | Senha inicial da conta (obrigatória) |
-| `DB_PATH` | Caminho do arquivo SQLite (padrão: `server/crm.db`) |
+| `TURSO_DATABASE_URL` | Endereço do banco no Turso (`libsql://...`); obrigatório no Render, para os dados não sumirem a cada deploy |
+| `TURSO_AUTH_TOKEN` | Token de acesso do banco no Turso |
+| `DB_PATH` | Arquivo SQLite local, usado quando não há Turso (padrão: `server/crm.db`) |
 | `PORT` | Porta da API (padrão: 3001) |
 | `NODE_ENV=production` | Modo de produção |
 

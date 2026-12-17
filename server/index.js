@@ -4,15 +4,32 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
-import Database from 'better-sqlite3';
+import { createClient } from '@libsql/client';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const dataFile = path.join(__dirname, 'data.json');
-const dbFile = process.env.DB_PATH || path.join(__dirname, 'crm.db');
-const db = new Database(dbFile);
-db.exec('CREATE TABLE IF NOT EXISTS app_state (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
-const selectState = db.prepare('SELECT value FROM app_state WHERE key = ?');
-const upsertState = db.prepare('INSERT INTO app_state (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value');
+// O Render define RENDER=true; sem banco externo ou disco persistente os dados seriam apagados a cada deploy.
+if (process.env.RENDER && !process.env.TURSO_DATABASE_URL && !process.env.DB_PATH) {
+  throw new Error('Defina TURSO_DATABASE_URL e TURSO_AUTH_TOKEN (ou DB_PATH num disco persistente) antes de iniciar no Render.');
+}
+const localDbFile = process.env.DB_PATH || path.join(__dirname, 'crm.db');
+const db = createClient({
+  url: process.env.TURSO_DATABASE_URL || `file:${localDbFile}`,
+  authToken: process.env.TURSO_AUTH_TOKEN
+});
+await db.execute('CREATE TABLE IF NOT EXISTS app_state (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+
+async function selectState(key) {
+  const { rows } = await db.execute({ sql: 'SELECT value FROM app_state WHERE key = ?', args: [key] });
+  return rows[0];
+}
+
+async function upsertState(key, value) {
+  await db.execute({
+    sql: 'INSERT INTO app_state (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
+    args: [key, value]
+  });
+}
 const app = express();
 app.use(cors());
 app.use(express.json());
@@ -118,7 +135,7 @@ const seed = {
 };
 
 async function readData() {
-  const stored = selectState.get('data');
+  const stored = await selectState('data');
   if (stored) return JSON.parse(stored.value);
   let data;
   try {
@@ -145,12 +162,12 @@ async function readData() {
     }
     if (changed) data = { ...data };
   }
-  upsertState.run('data', JSON.stringify(data));
+  await upsertState('data', JSON.stringify(data));
   return data;
 }
 
 async function writeData(data) {
-  upsertState.run('data', JSON.stringify(data));
+  await upsertState('data', JSON.stringify(data));
 }
 
 const id = (prefix) => `${prefix}${Date.now()}${Math.random().toString(16).slice(2, 6)}`;
